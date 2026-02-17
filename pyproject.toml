@@ -1,0 +1,36 @@
+[tool.poetry]
+name = "manager3d"
+version = "0.1.0"
+description = "Gestión integral de proyectos de impresión 3D con IA"
+authors = ["Javi Delgado <franciscojavier.delgadomartin@telefonica.com>"]
+readme = "README.md"
+# Evita que Poetry intente instalar la carpeta actual como un paquete
+package-mode = false 
+
+[tool.poetry.dependencies]
+python = ">=3.11,<4.0"
+# Web Framework
+fastapi = "^0.109.0"
+uvicorn = {extras = ["standard"], version = "^0.27.0"}
+
+# Database & ORM
+sqlalchemy = "^2.0.25"
+psycopg2-binary = "^2.9.9"
+alembic = "^1.13.1"
+
+# Cache & Messaging
+redis = "^5.0.1"
+aio-pika = "^9.4.0" # Cliente asíncrono para RabbitMQ
+
+# AI & LLM
+langchain = "^0.1.0"
+langchain-openai = "^0.0.2" # O el provider que prefieras (Ollama, Anthropic, etc.)
+python-dotenv = "^1.0.1"
+
+# Utilities
+pydantic = "^2.5.3"
+pydantic-settings = "^2.1.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

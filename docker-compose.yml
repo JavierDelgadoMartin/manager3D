@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: m3d_db
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: manager3d
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: m3d_cache
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: m3d_broker
+    ports:
+      - "15672:15672" # Panel de control
+
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: m3d_jenkins
+    privileged: true
+    user: root
+    ports:
+      - "8080:8080"   # Interfaz web
+      - "50000:50000" # Comunicación con agentes/nodos
+    volumes:
+      - jenkins_data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: development
+    container_name: m3d_api
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://user:password@db/manager3d
+      - REDIS_HOST=redis
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq/
+    depends_on:
+      - db
+      - redis
+      - rabbitmq
+
+  worker:
+    build:
+      context: ./backend
+      target: development
+    container_name: m3d_worker
+    volumes:
+      - ./backend:/app
+    command: python src/infrastructure/messaging/worker.py
+    depends_on:
+      - rabbitmq
+
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    container_name: m3d_web
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+
+volumes:
+  postgres_data:
+  jenkins_data: 
